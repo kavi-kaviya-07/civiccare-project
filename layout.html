@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    {% if sidebar_type == 'admin' %}<i class="fas fa-shield-halved"></i>
+                    {% elif sidebar_type == 'fieldworker' %}<i class="fas fa-hard-hat"></i>
+                    {% else %}<i class="fas fa-shield-halved"></i>{% endif %}
+                </div>
+                <div class="logo-text">
+                    <h2>CivicCare</h2>
+                    <p>{% if sidebar_type == 'admin' %}Admin Panel{% elif sidebar_type == 'fieldworker' %}Field Worker{% else %}Citizen Portal{% endif %}</p>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-label">{% if sidebar_type == 'admin' %}Management{% elif sidebar_type == 'fieldworker' %}Tasks{% else %}Navigation{% endif %}</div>
+            {% block sidebar_links %}{% endblock %}
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="top-bar">
+            <button class="btn-outline btn-sm" onclick="document.getElementById('sidebar').classList.toggle('open')" style="margin-right:12px;display:none;" id="menuToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <h1>{% block topbar_title %}Dashboard{% endblock %}</h1>
+            <div class="user-info">Welcome, {{ session.get('user_name','User') }}</div>
+        </header>
+        <div class="content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for cat, msg in messages %}
+            <div class="flash flash-{{ cat }}">{{ msg }}</div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+<script>
+if(window.innerWidth<=768) document.getElementById('menuToggle').style.display='block';
+window.addEventListener('resize',()=>{document.getElementById('menuToggle').style.display=window.innerWidth<=768?'block':'none';});
+</script>
+{% endblock %}

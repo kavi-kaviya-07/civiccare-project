@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block body %}
+<div class="login-page">
+    <div class="login-hero">
+        <img src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=960&h=1080&fit=crop" alt="Smart City">
+        <div class="overlay"></div>
+        <div class="hero-text">
+            <div class="tag"><i class="fas fa-sparkles"></i> Smart Civic Platform</div>
+            <h2>Building Better Cities,<br>Together</h2>
+            <p>Report civic issues, track resolutions, and make your community a better place to live.</p>
+        </div>
+    </div>
+
+    <div class="login-form-side">
+        <div class="orb1"></div>
+        <div class="orb2"></div>
+
+        <div class="login-card animate-in">
+            <div class="login-logo">
+                <div class="icon"><i class="fas fa-shield-halved"></i></div>
+                <h1>CivicCare</h1>
+                <p>Smart Civic Complaint Management</p>
+            </div>
+
+            <div class="card" style="box-shadow:0 10px 40px rgba(0,0,0,0.08);">
+                <div class="card-header">
+                    <h3>Sign In</h3>
+                    <p style="font-size:13px;color:var(--muted-fg);margin-top:4px;">
+                        Enter your credentials to access the system
+                    </p>
+                </div>
+
+                <div class="card-body">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for cat, msg in messages %}
+                            <div class="flash flash-{{ cat }}">{{ msg }}</div>
+                        {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+
+                    <form method="POST" action="{{ url_for('login') }}">
+
+                        <div class="form-group">
+                            <label for="email">Email / ID</label>
+                            <input type="email" id="email" name="email" class="form-control"
+                                   placeholder="your@email.com" required style="height:44px;">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">Password</label>
+                            <input type="password" id="password" name="password" class="form-control"
+                                   placeholder="••••••••" required style="height:44px;">
+                        </div>
+
+                        <!-- ✅ NEW DROPDOWN -->
+                        <div class="form-group">
+                            <label for="role">Select Role</label>
+                            <select id="role" name="role" class="form-control" style="height:44px;">
+                                <option value="citizen">Citizen</option>
+                                <option value="admin">Admin</option>
+                                <option value="fieldworker">Field Worker</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-gradient btn-block btn-lg" style="margin-top:8px;">
+                            <i class="fas fa-sign-in-alt"></i> Sign In
+                        </button>
+                    </form>
+
+                    <div style="margin-top:16px;padding:12px;border-radius:8px;background:var(--muted);font-size:12px;color:var(--muted-fg);">
+                        <p style="font-weight:600;color:var(--fg);margin-bottom:4px;">
+                            Demo Credentials (password: password123)
+                        </p>
+                        <p>Citizen: citizen@civiccare.com</p>
+                        <p>Admin: admin@civiccare.com</p>
+                        <p>Field Worker: worker@civiccare.com</p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

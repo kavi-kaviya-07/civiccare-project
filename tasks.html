@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% set sidebar_type = 'fieldworker' %}
+{% block title %}Assigned Tasks{% endblock %}
+{% block topbar_title %}Field Worker Portal{% endblock %}
+{% block sidebar_links %}
+<a href="{{ url_for('fieldworker_dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+<a href="{{ url_for('fieldworker_tasks') }}" class="active"><i class="fas fa-clipboard-list"></i> Assigned Tasks</a>
+<a href="{{ url_for('fieldworker_map') }}"><i class="fas fa-map"></i> Map View</a>
+{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+    <div>
+        <h1 style="font-size:24px;font-weight:700;">Assigned Tasks</h1>
+        <p class="text-muted">All complaints assigned to you</p>
+    </div>
+    <form method="GET">
+        <select name="status" class="form-control" style="width:160px;" onchange="this.form.submit()">
+            <option value="all" {% if current_filter=='all' %}selected{% endif %}>All Status</option>
+            <option value="submitted" {% if current_filter=='submitted' %}selected{% endif %}>Submitted</option>
+            <option value="viewed" {% if current_filter=='viewed' %}selected{% endif %}>Viewed</option>
+            <option value="in-progress" {% if current_filter=='in-progress' %}selected{% endif %}>In Progress</option>
+            <option value="resolved" {% if current_filter=='resolved' %}selected{% endif %}>Resolved</option>
+        </select>
+    </form>
+</div>
+
+<div class="complaint-list">
+{% for c in tasks %}
+<a href="{{ url_for('fieldworker_complaint_detail', cid=c.id) }}">
+    <div class="card complaint-item animate-in">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;">
+            <div style="flex:1;min-width:0;">
+                <div class="complaint-meta">
+                    <span class="cid">{{ c.id }}</span>
+                    <span class="badge badge-{{ c.status }}">{{ c.status|replace('-',' ')|title }}</span>
+                    <span class="badge badge-{{ c.priority }}">{{ c.priority|title }}</span>
+                </div>
+                <div class="complaint-title">{{ c.title }}</div>
+                <div class="complaint-info">
+                    <span><i class="fas fa-map-marker-alt"></i> {{ c.address or 'N/A' }}</span>
+                    <span><i class="fas fa-clock"></i> {{ c.created_at.strftime('%d %b %Y') if c.created_at else '' }}</span>
+                </div>
+            </div>
+            {% if c.image_url %}<img src="{{ c.image_url }}" class="complaint-thumb" alt="">{% endif %}
+        </div>
+    </div>
+</a>
+{% endfor %}
+{% if not tasks %}<div class="text-center" style="padding:48px;color:var(--muted-fg);">No tasks match your filter.</div>{% endif %}
+</div>
+{% endblock %}

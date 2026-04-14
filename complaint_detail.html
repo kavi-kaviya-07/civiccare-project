@@ -1,0 +1,103 @@
+{% extends "layout.html" %}
+{% set sidebar_type = 'fieldworker' %}
+{% block title %}{{ complaint.title }}{% endblock %}
+{% block topbar_title %}Field Worker Portal{% endblock %}
+{% block sidebar_links %}
+<a href="{{ url_for('fieldworker_dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+<a href="{{ url_for('fieldworker_tasks') }}"><i class="fas fa-clipboard-list"></i> Assigned Tasks</a>
+<a href="{{ url_for('fieldworker_map') }}"><i class="fas fa-map"></i> Map View</a>
+{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:0 auto;">
+    <a href="{{ url_for('fieldworker_dashboard') }}" class="btn btn-outline btn-sm" style="margin-bottom:16px;"><i class="fas fa-arrow-left"></i> Back</a>
+
+    <h1 style="font-size:24px;font-weight:700;">{{ complaint.title }}</h1>
+    <div style="display:flex;gap:8px;margin:8px 0 24px;">
+        <span class="cid">{{ complaint.id }}</span>
+        <span class="badge badge-{{ complaint.status }}">{{ complaint.status|replace('-',' ')|title }}</span>
+        <span class="badge badge-{{ complaint.priority }}">{{ complaint.priority|title }}</span>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><h3>Complaint Details</h3></div>
+        <div class="card-body">
+            <p style="font-size:14px;margin-bottom:12px;">{{ complaint.description }}</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+                <div><span class="text-muted">Department:</span> {{ complaint.department }}</div>
+                <div><span class="text-muted">Priority:</span> {{ complaint.priority|title }}</div>
+                <div><span class="text-muted">Citizen:</span> {{ complaint.citizen_name }}</div>
+                <div><span class="text-muted">Phone:</span> {{ complaint.citizen_phone or 'N/A' }}</div>
+                <div style="grid-column:span 2;"><span class="text-muted">Submitted:</span> {{ complaint.created_at.strftime('%d %b %Y, %H:%M') if complaint.created_at else '' }}</div>
+            </div>
+        </div>
+    </div>
+
+    {% if complaint.image_url %}
+    <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><h3>Issue Image</h3></div>
+        <div class="card-body"><img src="{{ complaint.image_url }}" style="width:100%;height:192px;object-fit:cover;border-radius:8px;" alt="Issue"></div>
+    </div>
+    {% endif %}
+
+    <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><h3>Location</h3></div>
+        <div class="card-body">
+            <div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:8px;">
+                <i class="fas fa-map-marker-alt text-muted"></i> {{ complaint.address or 'N/A' }}
+            </div>
+            {% if complaint.lat and complaint.lng %}
+            <p style="font-size:12px;color:var(--muted-fg);margin-bottom:12px;">Lat: {{ complaint.lat }}, Lng: {{ complaint.lng }}</p>
+            <a href="https://www.google.com/maps/dir/?api=1&destination={{ complaint.lat }},{{ complaint.lng }}" target="_blank" class="btn btn-outline btn-sm">
+                <i class="fas fa-directions"></i> Get Directions
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if complaint.status != 'resolved' %}
+    <div class="card">
+        <div class="card-header"><h3>Mark as Resolved</h3></div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('fieldworker_resolve') }}" enctype="multipart/form-data">
+                <input type="hidden" name="complaint_id" value="{{ complaint.id }}">
+                <div class="form-group">
+                    <label>Upload Resolution Proof *</label>
+                    <label class="upload-area" id="resUploadArea">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <span>Upload proof image</span>
+                        <input type="file" name="resolution_image" accept="image/*" style="display:none;" required onchange="previewRes(this)">
+                    </label>
+                    <div id="resPreview" style="display:none;margin-top:12px;position:relative;">
+                        <img id="resImg" style="width:100%;height:192px;object-fit:cover;border-radius:8px;" alt="">
+                        <button type="button" class="btn btn-danger btn-sm" style="position:absolute;top:8px;right:8px;" onclick="removeRes()">Remove</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Resolution Notes (Optional)</label>
+                    <textarea name="notes" class="form-control" placeholder="Describe the work done..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-success btn-block btn-lg"><i class="fas fa-check-circle"></i> Mark as Resolved</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function previewRes(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            document.getElementById('resImg').src = e.target.result;
+            document.getElementById('resPreview').style.display = 'block';
+            document.getElementById('resUploadArea').style.display = 'none';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+function removeRes() {
+    document.getElementById('resPreview').style.display = 'none';
+    document.getElementById('resUploadArea').style.display = 'flex';
+}
+</script>
+{% endblock %}

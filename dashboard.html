@@ -1,0 +1,77 @@
+{% extends "layout.html" %}
+{% set sidebar_type = 'citizen' %}
+{% block title %}Citizen Dashboard{% endblock %}
+{% block topbar_title %}Smart Civic Complaint System{% endblock %}
+{% block sidebar_links %}
+<a href="{{ url_for('citizen_dashboard') }}" class="active"><i class="fas fa-home"></i> Home</a>
+<a href="{{ url_for('citizen_submit') }}"><i class="fas fa-plus-circle"></i> Submit Complaint</a>
+<a href="{{ url_for('citizen_complaints') }}"><i class="fas fa-list"></i> My Complaints</a>
+<a href="{{ url_for('citizen_feed') }}"><i class="fas fa-map-marker-alt"></i> Public Feed</a>
+<a href="{{ url_for('citizen_notifications') }}"><i class="fas fa-bell"></i> Notifications</a>
+{% endblock %}
+{% block content %}
+<div class="hero-banner animate-in">
+    <img src="https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1280&h=512&fit=crop" alt="Community">
+    <div class="overlay"></div>
+    <div class="hero-content">
+        <h1>Welcome, Citizen 👋</h1>
+        <p>Report civic issues, track their resolution, and help build a better community together.</p>
+        <a href="{{ url_for('citizen_submit') }}" class="btn btn-secondary" style="margin-top:12px;width:fit-content;">
+            <i class="fas fa-plus-circle"></i> Report an Issue <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="card stat-card animate-in"><div class="stat-icon primary"><i class="fas fa-file-alt"></i></div><div><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Total Complaints</div></div></div>
+    <div class="card stat-card animate-in"><div class="stat-icon warning"><i class="fas fa-clock"></i></div><div><div class="stat-value">{{ stats.in_progress }}</div><div class="stat-label">In Progress</div></div></div>
+    <div class="card stat-card animate-in"><div class="stat-icon success"><i class="fas fa-check-circle"></i></div><div><div class="stat-value">{{ stats.resolved }}</div><div class="stat-label">Resolved</div></div></div>
+    <div class="card stat-card animate-in"><div class="stat-icon critical"><i class="fas fa-exclamation-triangle"></i></div><div><div class="stat-value">{{ stats.critical }}</div><div class="stat-label">Critical</div></div></div>
+</div>
+
+<div class="grid-2-action">
+    <a href="{{ url_for('citizen_submit') }}">
+        <div class="card action-card">
+            <div class="action-icon primary"><i class="fas fa-plus-circle"></i></div>
+            <div><h3 style="font-size:15px;font-weight:600;">Submit a Complaint</h3><p style="font-size:13px;color:var(--muted-fg);">Report an issue with voice, image, and location</p></div>
+        </div>
+    </a>
+    <a href="{{ url_for('citizen_feed') }}">
+        <div class="card action-card">
+            <div class="action-icon secondary"><i class="fas fa-map-marker-alt"></i></div>
+            <div><h3 style="font-size:15px;font-weight:600;">Public Complaint Feed</h3><p style="font-size:13px;color:var(--muted-fg);">View nearby complaints on map and list</p></div>
+        </div>
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Recent Complaints</h3>
+        <a href="{{ url_for('citizen_complaints') }}" class="btn btn-sm btn-outline">View All <i class="fas fa-arrow-right" style="font-size:11px;"></i></a>
+    </div>
+    <div class="card-body" style="padding:0;">
+        <div class="complaint-list">
+        {% for c in complaints %}
+            <div class="complaint-item" style="border-bottom:1px solid var(--border);">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                    <div style="flex:1;">
+                        <div class="complaint-meta">
+                            <span class="cid">{{ c.id }}</span>
+                            <span class="badge badge-{{ c.status }}">{{ c.status|replace('-',' ')|title }}</span>
+                            <span class="badge badge-{{ c.priority }}">{{ c.priority|title }}</span>
+                        </div>
+                        <div class="complaint-title">{{ c.title }}</div>
+                        <div class="complaint-info">
+                            <span><i class="fas fa-map-marker-alt"></i> {{ c.address or 'N/A' }}</span>
+                            <span><i class="fas fa-clock"></i> {{ c.created_at.strftime('%d %b %Y') if c.created_at else '' }}</span>
+                        </div>
+                    </div>
+                    {% if c.image_url %}<img src="{{ c.image_url }}" class="complaint-thumb" alt="">{% endif %}
+                </div>
+            </div>
+        {% endfor %}
+        {% if not complaints %}<div class="text-center" style="padding:48px;color:var(--muted-fg);">No complaints yet.</div>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

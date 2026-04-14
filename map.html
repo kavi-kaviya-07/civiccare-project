@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% set sidebar_type = 'fieldworker' %}
+{% block title %}Task Map{% endblock %}
+{% block topbar_title %}Field Worker Portal{% endblock %}
+{% block sidebar_links %}
+<a href="{{ url_for('fieldworker_dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+<a href="{{ url_for('fieldworker_tasks') }}"><i class="fas fa-clipboard-list"></i> Assigned Tasks</a>
+<a href="{{ url_for('fieldworker_map') }}" class="active"><i class="fas fa-map"></i> Map View</a>
+{% endblock %}
+{% block content %}
+<h1 style="font-size:24px;font-weight:700;margin-bottom:4px;">Task Map</h1>
+<p class="text-muted" style="margin-bottom:24px;">View assigned complaints on map</p>
+
+<div class="card">
+    <div class="card-body" style="padding:0;">
+        <div id="taskMap" style="height:500px;border-radius:8px;"></div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const map = L.map('taskMap').setView([13.0627, 80.2497], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap'}).addTo(map);
+    const complaints = {{ complaints|tojson }};
+    const iconColors = {'resolved':'green','in-progress':'orange','viewed':'gold'};
+    complaints.forEach(c => {
+        if (c.lat && c.lng) {
+            const color = iconColors[c.status] || 'grey';
+            const iconUrl = `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${color}.png`;
+            const icon = L.icon({iconUrl, iconSize:[25,41], iconAnchor:[12,41], popupAnchor:[1,-34]});
+            L.marker([parseFloat(c.lat), parseFloat(c.lng)], {icon})
+                .addTo(map)
+                .bindPopup(`<strong>${c.title}</strong><br>${c.address||''}<br><span class="badge badge-${c.status}">${c.status}</span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}" target="_blank">Get Directions →</a>`);
+        }
+    });
+});
+</script>
+{% endblock %}

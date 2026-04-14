@@ -1,0 +1,175 @@
+{% extends "layout.html" %}
+{% set sidebar_type = 'citizen' %}
+{% block title %}Submit Complaint{% endblock %}
+{% block topbar_title %}Smart Civic Complaint System{% endblock %}
+{% block sidebar_links %}
+<a href="{{ url_for('citizen_dashboard') }}"><i class="fas fa-home"></i> Home</a>
+<a href="{{ url_for('citizen_submit') }}" class="active"><i class="fas fa-plus-circle"></i> Submit Complaint</a>
+<a href="{{ url_for('citizen_complaints') }}"><i class="fas fa-list"></i> My Complaints</a>
+<a href="{{ url_for('citizen_feed') }}"><i class="fas fa-map-marker-alt"></i> Public Feed</a>
+<a href="{{ url_for('citizen_notifications') }}"><i class="fas fa-bell"></i> Notifications</a>
+{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:0 auto;">
+    <h1 style="font-size:24px;font-weight:700;margin-bottom:4px;">Submit a Complaint</h1>
+    <p class="text-muted" style="margin-bottom:24px;">Report a civic issue using voice, image, and location</p>
+
+    <form method="POST" action="{{ url_for('citizen_submit') }}" enctype="multipart/form-data">
+        <!-- Voice Input -->
+        <div class="card" style="margin-bottom:20px;">
+            <div class="card-header"><h3>Voice Input</h3><p style="font-size:12px;color:var(--muted-fg);margin-top:4px;">Record your complaint (browser mic)</p></div>
+            <div class="card-body">
+                <div style="display:flex;gap:12px;align-items:center;">
+                    <button type="button" id="voiceBtn" class="btn btn-outline" onclick="toggleVoice()">
+                        <i class="fas fa-microphone"></i> Record
+                    </button>
+                    <span id="voiceStatus" style="font-size:13px;color:var(--muted-fg);"></span>
+                </div>
+                <div id="voiceResult" style="display:none;margin-top:12px;padding:12px;background:var(--muted);border-radius:8px;font-size:13px;">
+                    <p style="font-size:11px;color:var(--muted-fg);margin-bottom:4px;">Transcribed text:</p>
+                    <span id="voiceText"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Details -->
+        <div class="card" style="margin-bottom:20px;">
+            <div class="card-header"><h3>Complaint Details</h3></div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="title">Title *</label>
+                    <input type="text" id="title" name="title" class="form-control" placeholder="Brief title of the issue" required>
+                </div>
+                <div class="form-group">
+                    <label for="description">Description *</label>
+                    <textarea id="description" name="description" class="form-control" placeholder="Describe the issue in detail..." rows="4" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="department">Department *</label>
+                    <select id="department" name="department" class="form-control" required>
+                        <option value="">Select department</option>
+                        <option value="Sanitation">Sanitation</option>
+                        <option value="Electricity">Electricity</option>
+                        <option value="Water Supply">Water Supply</option>
+                        <option value="Roads">Roads</option>
+                        <option value="Public Safety">Public Safety</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="priority">Priority</label>
+                    <select id="priority" name="priority" class="form-control">
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="text" id="phone" name="phone" class="form-control" placeholder="+91 XXXXX XXXXX">
+                </div>
+            </div>
+        </div>
+
+        <!-- Image -->
+        <div class="card" style="margin-bottom:20px;">
+            <div class="card-header"><h3>Upload Image</h3><p style="font-size:12px;color:var(--muted-fg);margin-top:4px;">Attach a photo of the issue</p></div>
+            <div class="card-body">
+                <label class="upload-area" id="uploadArea">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>Click to upload image</span>
+                    <input type="file" name="image" accept="image/*" style="display:none;" onchange="previewImage(this)">
+                </label>
+                <div id="imagePreview" style="display:none;margin-top:12px;position:relative;">
+                    <img id="previewImg" style="width:100%;height:192px;object-fit:cover;border-radius:8px;" alt="Preview">
+                    <button type="button" class="btn btn-danger btn-sm" style="position:absolute;top:8px;right:8px;" onclick="removeImage()">Remove</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Location -->
+        <div class="card" style="margin-bottom:20px;">
+            <div class="card-header"><h3>Location</h3><p style="font-size:12px;color:var(--muted-fg);margin-top:4px;">Detect or enter the issue location</p></div>
+            <div class="card-body">
+                <button type="button" class="btn btn-outline" onclick="detectLocation()"><i class="fas fa-map-marker-alt"></i> Detect My Location</button>
+                <div id="locationResult" style="display:none;margin-top:12px;padding:12px;background:var(--muted);border-radius:8px;font-size:13px;"></div>
+                <input type="hidden" name="lat" id="lat">
+                <input type="hidden" name="lng" id="lng">
+                <div class="form-group" style="margin-top:12px;">
+                    <label for="address">Or enter address manually</label>
+                    <input type="text" id="address" name="address" class="form-control" placeholder="Enter address">
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Submit Complaint</button>
+    </form>
+</div>
+
+<script>
+let recording = false;
+let recognition;
+function toggleVoice() {
+    if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+        document.getElementById('voiceStatus').textContent = 'Speech recognition not supported in this browser.';
+        return;
+    }
+    if (!recording) {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SR();
+        recognition.lang = 'en-IN';
+        recognition.continuous = true;
+        recognition.onresult = function(e) {
+            let text = '';
+            for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+            document.getElementById('voiceText').textContent = text;
+            document.getElementById('voiceResult').style.display = 'block';
+            document.getElementById('description').value += (document.getElementById('description').value ? '\n' : '') + text;
+        };
+        recognition.start();
+        recording = true;
+        document.getElementById('voiceBtn').innerHTML = '<i class="fas fa-microphone-slash"></i> Stop';
+        document.getElementById('voiceBtn').classList.add('btn-danger');
+        document.getElementById('voiceBtn').classList.remove('btn-outline');
+        document.getElementById('voiceStatus').innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--critical);animation:pulse 1s infinite;margin-right:6px;"></span>Recording...';
+    } else {
+        recognition.stop();
+        recording = false;
+        document.getElementById('voiceBtn').innerHTML = '<i class="fas fa-microphone"></i> Record';
+        document.getElementById('voiceBtn').classList.remove('btn-danger');
+        document.getElementById('voiceBtn').classList.add('btn-outline');
+        document.getElementById('voiceStatus').textContent = 'Recording stopped.';
+    }
+}
+
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('previewImg').src = e.target.result;
+            document.getElementById('imagePreview').style.display = 'block';
+            document.getElementById('uploadArea').style.display = 'none';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+function removeImage() {
+    document.getElementById('imagePreview').style.display = 'none';
+    document.getElementById('uploadArea').style.display = 'flex';
+}
+
+function detectLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(pos) {
+            document.getElementById('lat').value = pos.coords.latitude;
+            document.getElementById('lng').value = pos.coords.longitude;
+            document.getElementById('locationResult').style.display = 'block';
+            document.getElementById('locationResult').innerHTML = '<strong>Location detected</strong><br>Lat: '+pos.coords.latitude+', Lng: '+pos.coords.longitude;
+        }, function() {
+            document.getElementById('locationResult').style.display = 'block';
+            document.getElementById('locationResult').textContent = 'Unable to detect location. Please enter manually.';
+        });
+    }
+}
+</script>
+{% endblock %}

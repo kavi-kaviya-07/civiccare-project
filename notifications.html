@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% set sidebar_type = 'citizen' %}
+{% block title %}Notifications{% endblock %}
+{% block topbar_title %}Smart Civic Complaint System{% endblock %}
+{% block sidebar_links %}
+<a href="{{ url_for('citizen_dashboard') }}"><i class="fas fa-home"></i> Home</a>
+<a href="{{ url_for('citizen_submit') }}"><i class="fas fa-plus-circle"></i> Submit Complaint</a>
+<a href="{{ url_for('citizen_complaints') }}"><i class="fas fa-list"></i> My Complaints</a>
+<a href="{{ url_for('citizen_feed') }}"><i class="fas fa-map-marker-alt"></i> Public Feed</a>
+<a href="{{ url_for('citizen_notifications') }}" class="active"><i class="fas fa-bell"></i> Notifications</a>
+{% endblock %}
+{% block content %}
+<h1 style="font-size:24px;font-weight:700;margin-bottom:4px;">Notifications</h1>
+<p class="text-muted" style="margin-bottom:24px;">Stay updated on your complaint status</p>
+
+<div class="complaint-list">
+{% for n in notifications %}
+<div class="card notif-item {% if not n.is_read %}unread{% endif %} animate-in">
+    <div class="notif-icon {% if n.is_read %}read{% else %}unread{% endif %}">
+        <i class="fas {% if 'resolved' in n.title %}fa-check-circle{% elif 'progress' in n.title %}fa-wrench{% elif 'viewed' in n.title %}fa-eye{% elif 'feedback' in n.title %}fa-comment{% else %}fa-bell{% endif %}"></i>
+    </div>
+    <div class="notif-content" style="flex:1;">
+        <div class="title">{{ n.title }}</div>
+        <div class="desc">{{ n.description }}</div>
+        <div class="time">{{ n.created_at.strftime('%d %b %Y, %H:%M') if n.created_at else '' }}</div>
+    </div>
+    {% if not n.is_read %}<div class="notif-dot"></div>{% endif %}
+</div>
+{% endfor %}
+{% if not notifications %}<div class="text-center" style="padding:48px;color:var(--muted-fg);">No notifications yet.</div>{% endif %}
+</div>
+{% endblock %}
